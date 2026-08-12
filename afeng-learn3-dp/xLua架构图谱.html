@@ -1,0 +1,483 @@
+<title>xLua 架构图谱</title>
+<style>
+  :root{
+    --bg:#F5F6F9; --panel:#FFFFFF; --ink:#1B1D24; --ink-2:#3A3E4A; --ink-3:#697080;
+    --line:#DCE1E8; --cs:#4F46E5; --cs-soft:#EEF0FE; --lua:#0E7C76; --lua-soft:#E6F4F3;
+    --native:#475569; --native-soft:#EEF1F5; --tool:#B45309; --tool-soft:#FAF0E3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#101216; --panel:#191C22; --ink:#E7E9EF; --ink-2:#C2C6D0; --ink-3:#8A90A0;
+      --line:#2A2E38; --cs:#8B93FF; --cs-soft:#232540; --lua:#2BC3B6; --lua-soft:#0F2A29;
+      --native:#9AA6BC; --native-soft:#1E2330; --tool:#F6B24C; --tool-soft:#332911;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#101216; --panel:#191C22; --ink:#E7E9EF; --ink-2:#C2C6D0; --ink-3:#8A90A0;
+    --line:#2A2E38; --cs:#8B93FF; --cs-soft:#232540; --lua:#2BC3B6; --lua-soft:#0F2A29;
+    --native:#9AA6BC; --native-soft:#1E2330; --tool:#F6B24C; --tool-soft:#332911;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.65;font-size:15px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono,code,pre,td.mono,.tag{font-family:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace}
+  .eyebrow{font-size:11.5px;letter-spacing:.16em;font-weight:700;color:var(--lua);text-transform:uppercase}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;padding:5px 14px;font-size:13px;color:var(--ink-2);
+    border:1px solid var(--line);border-radius:999px;background:var(--panel);text-decoration:none;
+  }
+  .chip:hover{color:var(--ink);border-color:var(--cs)}
+  .sec-h{margin-top:8px}
+  h2,h3{scroll-margin-top:70px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:600;
+     text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.mono{font-size:12px;white-space:nowrap;color:var(--ink-2)}
+  tbody tr:last-child td{border-bottom:none}
+  tr:hover td{background:var(--bg)}
+  .fig svg{max-width:100%;height:auto;display:block;margin:0 auto}
+  .node{fill:var(--ink);font-size:12px;text-anchor:middle;dominant-baseline:middle}
+  .node-sub{fill:var(--ink-2);font-size:11px;text-anchor:middle;dominant-baseline:middle}
+  .edge-label{fill:var(--ink-3);font-size:11px;text-anchor:middle}
+  .arrow{stroke:var(--ink-3);stroke-width:1.6;fill:none}
+  .arrow-dash{stroke:var(--ink-3);stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+  .b-cs rect{fill:var(--cs-soft);stroke:var(--cs);stroke-width:1.5}
+  .b-tool rect{fill:var(--tool-soft);stroke:var(--tool);stroke-width:1.5}
+  .b-native rect{fill:var(--native-soft);stroke:var(--native);stroke-width:1.5}
+  .b-lua rect{fill:var(--lua-soft);stroke:var(--lua);stroke-width:1.5}
+  .b-hub rect{fill:var(--cs-soft);stroke:var(--cs);stroke-width:2.5}
+  figcaption{text-align:center}
+  @media (max-width:640px){
+    .eyebrow{font-size:10px}
+    h1{font-size:27px !important}
+    .fig{padding:10px 4px !important}
+  }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a:focus-visible{outline:2px solid var(--cs);outline-offset:2px;border-radius:4px}
+</style>
+
+<main style="max-width:1040px;margin:0 auto;padding:40px 24px 96px">
+  <!-- ============ HEADER ============ -->
+  <header style="margin-bottom:32px">
+    <div class="eyebrow">XLUA · KNOWLEDGE GRAPH</div>
+    <h1 style="margin:6px 0 12px;font-size:34px;line-height:1.2;text-wrap:balance">xLua 架构图谱</h1>
+    <p class="lead" style="max-width:70ch;color:var(--ink-2);font-size:15.5px">
+      腾讯 xLua —— 为 Unity / .NET 环境注入 Lua 脚本能力的 C#↔Lua 双向互操作框架。
+      本图谱覆盖运行时核心、代码生成与热补丁管线、原生 C 层、独立 .NET 工具链，以及文档 / 示例 / 测试，
+      用「节点 + 边」的方式呈现模块职责与依赖关系。<span class="mono" style="color:var(--ink-3)">(不含 afeng-learn/、afeng-learn1/)</span>
+    </p>
+    <div class="chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+      <a href="#overview" class="chip">总览图</a>
+      <a href="#layers" class="chip">分层模块</a>
+      <a href="#flow" class="chip">数据流与互操作</a>
+      <a href="#edges" class="chip">关键依赖清单</a>
+    </div>
+    <!-- legend -->
+    <div class="legend" style="display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:20px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)">
+      <span class="lg" style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)"><i style="width:10px;height:10px;border-radius:3px;background:var(--cs)"></i>配置 · 生成产物 (C# 世界)</span>
+      <span class="lg" style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)"><i style="width:10px;height:10px;border-radius:3px;background:var(--lua)"></i>Lua 侧 / 原生层 (Lua 世界)</span>
+      <span class="lg" style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)"><i style="width:10px;height:10px;border-radius:3px;background:var(--tool)"></i>编辑器 · 构建工具链</span>
+      <span class="lg" style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)"><i style="width:10px;height:10px;border-radius:3px;background:var(--native)"></i>运行时核心 (C#)</span>
+      <span class="lg" style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)"><span class="mono" style="color:var(--ink-3)">──▶</span>调用 / 依赖 &nbsp; <span class="mono" style="color:var(--ink-3)">┄┄▶</span>生成 / 注入</span>
+    </div>
+  </header>
+
+  <!-- ============ SECTION 1 : OVERVIEW ============ -->
+  <section id="overview" style="margin-top:44px">
+    <h2 class="sec-h" style="display:flex;align-items:baseline;gap:10px;font-size:22px"><span class="dot" style="width:12px;height:12px;border-radius:4px;background:linear-gradient(90deg,var(--cs),var(--lua));display:inline-block"></span>一、全景总览</h2>
+    <p class="sub" style="color:var(--ink-2);margin:6px 0 16px;max-width:75ch">
+      两条主链：<b>编译期</b> —— 属性配置 → 代码生成 / IL 注入 → 生成产物；<b>运行期</b> —— LuaEnv 持有 VM，
+      ObjectTranslator 作枢纽，经 LuaDLL(P/Invoke) 穿越边界与原生 xlua 交互。
+    </p>
+    <figure>
+      <div class="fig" style="border:1px solid var(--line);border-radius:12px;padding:18px 10px;background:var(--panel);overflow-x:auto">
+<svg viewBox="0 0 620 600" role="img" aria-label="xLua 六层全景：配置→工具链→生成产物→ObjectTranslator 枢纽→原生层，Lua 侧与运行时互通">
+  <defs>
+    <marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-3)"/></marker>
+  </defs>
+  <!-- 编译期主链 -->
+  <g class="b-cs"><rect x="120" y="16" width="360" height="44" rx="9"/><text x="300" y="38" class="node">配置属性</text><text x="300" y="53" class="node-sub">GenAttributes.cs</text></g>
+  <g class="b-tool"><rect x="120" y="84" width="360" height="44" rx="9"/><text x="300" y="106" class="node">编辑器工具链</text><text x="300" y="121" class="node-sub">Generator · Hotfix · 模板</text></g>
+  <g class="b-cs"><rect x="120" y="152" width="360" height="44" rx="9"/><text x="300" y="174" class="node">生成产物</text><text x="300" y="189" class="node-sub">Assets/XLua/Gen</text></g>
+  <g class="b-cs"><rect x="120" y="220" width="360" height="44" rx="9"/><text x="300" y="242" class="node">XLuaGenAutoRegister · 注册表</text></g>
+  <line class="arrow-dash" x1="300" y1="60" x2="300" y2="84" marker-end="url(#arr1)"/><text x="314" y="75" class="edge-label" text-anchor="start">反射收集</text>
+  <line class="arrow-dash" x1="300" y1="128" x2="300" y2="152" marker-end="url(#arr1)"/><text x="314" y="143" class="edge-label" text-anchor="start">渲染 / 注入</text>
+  <line class="arrow-dash" x1="300" y1="196" x2="300" y2="220" marker-end="url(#arr1)"/><text x="314" y="211" class="edge-label" text-anchor="start">挂载</text>
+  <line class="arrow-dash" x1="300" y1="264" x2="300" y2="320" marker-end="url(#arr1)"/><text x="314" y="295" class="edge-label" text-anchor="start">注册进</text>
+  <!-- 运行时枢纽 -->
+  <g class="b-hub"><rect x="120" y="320" width="360" height="54" rx="9"/><text x="300" y="340" class="node">ObjectTranslator · 枢纽</text><text x="300" y="358" class="node-sub">注册 · 值转换 · 委托桥</text></g>
+  <g class="b-native"><rect x="120" y="440" width="160" height="44" rx="9"/><text x="200" y="455" class="node">LuaEnv</text><text x="200" y="471" class="node-sub">VM 入口</text></g>
+  <g class="b-native"><rect x="300" y="440" width="180" height="44" rx="9"/><text x="390" y="455" class="node">LuaDLL</text><text x="390" y="471" class="node-sub">P/Invoke 表面</text></g>
+  <line class="arrow" x1="280" y1="440" x2="300" y2="374" marker-end="url(#arr1)"/><text x="266" y="412" class="edge-label" text-anchor="end">构造</text>
+  <line class="arrow" x1="330" y1="374" x2="390" y2="440" marker-end="url(#arr1)"/><text x="346" y="404" class="edge-label" text-anchor="end">调用</text>
+  <line class="arrow" x1="390" y1="484" x2="390" y2="510" marker-end="url(#arr1)"/><text x="404" y="500" class="edge-label" text-anchor="start">P/Invoke</text>
+  <!-- 原生 / Lua 侧 -->
+  <g class="b-lua"><rect x="120" y="510" width="360" height="44" rx="9"/><text x="300" y="525" class="node">原生层 xlua.c</text><text x="300" y="541" class="node-sub">Lua 5.3 / LuaJIT VM · i64lib</text></g>
+  <g class="b-lua"><rect x="450" y="220" width="150" height="54" rx="9"/><text x="525" y="240" class="node">Lua 侧</text><text x="525" y="258" class="node-sub">init_xlua · Resources</text></g>
+  <line class="arrow" x1="450" y1="247" x2="480" y2="330" marker-end="url(#arr1)"/><text x="466" y="290" class="edge-label" text-anchor="start">互通</text>
+</svg>
+      </div>
+      <figcaption style="color:var(--ink-3);font-size:12.5px;margin-top:8px">图 1 · 六层全景。实线 = 调用/依赖，虚线 = 生成/注入。运行时的唯一枢纽是 ObjectTranslator —— 生成产物、反射兜底、原生回调都汇聚于此。</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============ SECTION 2 : LAYERS ============ -->
+  <section id="layers" style="margin-top:52px">
+    <h2 class="sec-h" style="display:flex;align-items:baseline;gap:10px;font-size:22px"><span class="dot" style="width:12px;height:12px;border-radius:4px;background:var(--cs);display:inline-block"></span>二、分层模块目录</h2>
+    <p class="sub" style="color:var(--ink-2);margin:6px 0 18px;max-width:75ch">按层列出节点（实体）及其职责、关键入口。文件路径一律相对于仓库根目录。</p>
+
+    <!-- Layer 0 -->
+    <div class="panel" data-hue="cs" style="border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px;border-top:3px solid var(--cs)">
+      <div class="ph" style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+        <span class="tag mono" style="font-size:11.5px;letter-spacing:.06em;color:var(--cs);border:1px solid var(--cs);border-radius:999px;padding:1px 9px">LAYER 0</span>
+        <h3 style="font-size:17px">配置属性 · GenAttributes.cs</h3>
+      </div>
+      <p class="ph-sub" style="color:var(--ink-3);font-size:13px;margin-bottom:12px">Src/GenAttributes.cs —— 运行时可见（非 Editor 专用），既是代码生成开关，也供运行期扫描。</p>
+      <div class="tblwrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th style="width:22%">节点</th><th style="width:52%">职责</th><th>位置</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">[LuaCallCSharp]</td><td>标记需生成「Lua 调 C#」包装的类型（构造/方法/属性/事件）</td><td class="mono">GenAttributes.cs:22</td></tr>
+          <tr><td class="mono">[CSharpCallLua]</td><td>标记委托/接口，生成「C# 调 Lua」桥（DelegatesGensBridge / InterfaceBridge）</td><td class="mono">GenAttributes.cs:40</td></tr>
+          <tr><td class="mono">[Hotfix]</td><td>标记需 IL 热补丁的类型；携带 HotfixFlag（Stateless / IntKey / Inline / ValueTypeBoxing / NoBaseProxy 等）</td><td class="mono">GenAttributes.cs:108</td></tr>
+          <tr><td class="mono">[GCOptimize]</td><td>struct 零 GC 传递；OptimizeFlag.PackAsTable 决定打包方式</td><td class="mono">GenAttributes.cs:58</td></tr>
+          <tr><td class="mono">[ReflectionUse]</td><td>标记可用反射的类型（影响 link.xml 与扩展方法注册）</td><td class="mono">GenAttributes.cs:76</td></tr>
+          <tr><td class="mono">[BlackList] / [DoNotGen] / [AdditionalProperties]</td><td>排除成员 / 逐成员排除 / 补充非字段成员（如 Ray.origin）</td><td class="mono">GenAttributes.cs:45,82,87</td></tr>
+          <tr><td class="mono">SysGenConfig</td><td>内置示例配置：Unity 数学结构体（Vector2/3/4、Color、Quaternion…）</td><td class="mono">GenAttributes.cs:131</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- Layer 1 -->
+    <div class="panel" data-hue="tool" style="border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px;border-top:3px solid var(--tool)">
+      <div class="ph" style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+        <span class="tag mono" style="font-size:11.5px;letter-spacing:.06em;color:var(--tool);border:1px solid var(--tool);border-radius:999px;padding:1px 9px">LAYER 1</span>
+        <h3 style="font-size:17px">编辑器 · 代码生成与热补丁工具链</h3>
+      </div>
+      <p class="ph-sub" style="color:var(--ink-3);font-size:13px;margin-bottom:12px">Src/Editor/ + Src/TemplateEngine/ —— 编译期资产，不进入运行时。</p>
+      <div class="tblwrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th style="width:26%">节点</th><th style="width:52%">职责</th><th>入口 / 关键位置</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">Generator.cs</td><td>代码生成主流程：收集配置 → 反射解析类型 → 模板渲染产出 Wrap/Bridge/Register 文件</td><td class="mono">GenAll():1651<br/>GetGenConfig():1459</td></tr>
+          <tr><td class="mono">Hotfix.cs</td><td>Mono.Cecil IL 注入：对 [Hotfix] 方法体前置 hook，转调 Lua 桥；含 CLI 版与编辑器菜单版</td><td class="mono">InjectType():688<br/>injectMethod():1201</td></tr>
+          <tr><td class="mono">TemplateEngine</td><td>ERB 式 Lua 模板（&lt;% code %&gt; / &lt;%= expr %&gt;）→ Lua 函数 → 渲染输出 C# 文本</td><td class="mono">TemplateEngine.cs:178</td></tr>
+          <tr><td class="mono">TemplateRef.cs</td><td>把 .tpl.txt / .lua.txt 资产桥接为模板字符串的 ScriptableObject</td><td class="mono">TemplateRef.cs:1</td></tr>
+          <tr><td class="mono">LinkXmlGen</td><td>产出 link.xml：保留仅反射/生成代码引用的类型（IL2CPP 裁剪防护）</td><td class="mono">LinkXmlGen/LinkXmlGen.cs:30</td></tr>
+          <tr><td class="mono">Report.cs</td><td>一次性使用统计上报（UDP beacon，可关闭）</td><td class="mono">Report.cs:1</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- Layer 2 -->
+    <div class="panel" data-hue="cs" style="border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px;border-top:3px solid var(--cs)">
+      <div class="ph" style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+        <span class="tag mono" style="font-size:11.5px;letter-spacing:.06em;color:var(--cs);border:1px solid var(--cs);border-radius:999px;padding:1px 9px">LAYER 2</span>
+        <h3 style="font-size:17px">生成产物 · Assets/XLua/Gen/</h3>
+      </div>
+      <p class="ph-sub" style="color:var(--ink-3);font-size:13px;margin-bottom:12px">代码生成的编译期结果，随项目编译，是「高性能免反射」路径的执行者。</p>
+      <div class="tblwrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th style="width:30%">节点</th><th style="width:52%">职责</th><th>模板</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">TypeNameWrap.cs</td><td>类/枚举/委托的 Lua 包装：把类型成员挂进 Lua metatable（Lua 调 C#）</td><td class="mono">LuaClassWrap</td></tr>
+          <tr><td class="mono">InterfaceNameBridge.cs</td><td>C# 调 Lua 的接口实现桥（Lua table 实现 C# 接口）</td><td class="mono">LuaInterfaceBridge</td></tr>
+          <tr><td class="mono">DelegatesGensBridge.cs</td><td>DelegateBridge.__Gen_Delegate_ImpN：CSharpCallLua 委托桥 + 热补丁注入目标</td><td class="mono">LuaDelegateBridge</td></tr>
+          <tr><td class="mono">WrapPusher.cs</td><td>GCOptimize 值类型的 push/check 零 GC 代码</td><td class="mono">LuaWrapPusher</td></tr>
+          <tr><td class="mono">PackUnpack.cs</td><td>struct 字段 pack/unpack（含递归子结构体）</td><td class="mono">PackUnpack</td></tr>
+          <tr><td class="mono">XLuaGenAutoRegister.cs</td><td>主注册文件：把全部 Wrap/Bridge/扩展方法挂到 ObjectTranslator</td><td class="mono">LuaRegister</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- Layer 3 -->
+    <div class="panel" data-hue="native" style="border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px;border-top:3px solid var(--native)">
+      <div class="ph" style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+        <span class="tag mono" style="font-size:11.5px;letter-spacing:.06em;color:var(--native);border:1px solid var(--native);border-radius:999px;padding:1px 9px">LAYER 3</span>
+        <h3 style="font-size:17px">C# 运行时核心 · Src/</h3>
+      </div>
+      <p class="ph-sub" style="color:var(--ink-3);font-size:13px;margin-bottom:12px">互操作的中枢世界：对象缓存、类型/元表注册、值转换、回调入口全部在此。</p>
+      <div class="tblwrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th style="width:24%">节点</th><th style="width:56%">职责</th><th>关键位置</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">LuaEnv</td><td>VM 入口/拥有者：校验 lib 版本、luaL_newstate、跑 init_xlua 引导、装 searchers、Tick/GC/Dispose</td><td class="mono">LuaEnv.cs:64</td></tr>
+          <tr><td class="mono">ObjectTranslator</td><td>中枢：cs obj 缓存、Type↔metatable-id 注册、Push/PushByType/PushAny/Get/GetObject/Assignable、CreateDelegateBridge/CreateInterfaceBridge、TryDelayWrapLoader</td><td class="mono">ObjectTranslator.cs</td></tr>
+          <tr><td class="mono">ObjectTranslatorPool</td><td>state 指针 → ObjectTranslator 弱引用表；原生回调经 Find(L) 恢复 per-VM 上下文</td><td class="mono">ObjectTranslatorPool.cs</td></tr>
+          <tr><td class="mono">LuaDLL.Lua</td><td>P/Invoke 表面；lua_CSFunction（IntPtr L）是每个 C 可回调 C# 函数的 ABI 签名</td><td class="mono">LuaDLL.cs</td></tr>
+          <tr><td class="mono">StaticLuaCallbacks</td><td>[MonoPInvokeCallback] 原生入口：LuaGC、__index/__newindex、ImportType、Cast、XLuaAccess、LoadFromResource 等</td><td class="mono">StaticLuaCallbacks.cs</td></tr>
+          <tr><td class="mono">Utils</td><td>注册工具箱：BeginObjectRegister/EndObjectRegister 构建元表协议、ReflectionWrap 反射兜底、LazyReflectionCall 惰性加载</td><td class="mono">Utils.cs:823</td></tr>
+          <tr><td class="mono">MethodWarpsCache</td><td>反射方法包装：OverloadMethodWrap.Call 完成参数转换+调用；GetMethodWrap/GetConstructorWrap/GetEventWrap</td><td class="mono">MethodWarpsCache.cs:178</td></tr>
+          <tr><td class="mono">ObjectCasters / ObjectCheckers</td><td>值转换（Lua→C# 任意类型）与「能否赋给该类型」校验（重载消歧）</td><td class="mono">ObjectCasters.cs</td></tr>
+          <tr><td class="mono">ObjectPool</td><td>int 下标 ↔ object 的槽表（cs obj 注册表）</td><td class="mono">ObjectPool.cs</td></tr>
+          <tr><td class="mono">LuaTable / LuaFunction / LuaBase</td><td>Lua 值的 C# 句柄：luaReference + 持有 LuaEnv；Dispose 走 GC 队列</td><td class="mono">LuaTable.cs / LuaFunction.cs</td></tr>
+          <tr><td class="mono">DelegateBridge / GenericDelegateBridge</td><td>Lua 函数 → C# 委托桥；HotfixDelegateBridge 索引表（IntKey）；InvokeSession 手写栈协议</td><td class="mono">DelegateBridge.cs:25</td></tr>
+          <tr><td class="mono">CodeEmit</td><td>IL 发射兜底：无生成代码时的类型包装/委托实现（编辑器/通用构建）</td><td class="mono">CodeEmit.cs</td></tr>
+          <tr><td class="mono">CopyByValue / RawObject / TypeExtensions / InternalGlobals</td><td>struct 零 GC 打包 / 强制装箱原始值 / 反射 shim / 进程级静态</td><td class="mono">各文件</td></tr>
+          <tr><td class="mono">SignatureLoader / LuaException</td><td>RSA 校验签名脚本 / Lua 错误包装异常类型</td><td class="mono">SignatureLoader.cs</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- Layer 4 -->
+    <div class="panel" data-hue="lua" style="border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px;border-top:3px solid var(--lua)">
+      <div class="ph" style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+        <span class="tag mono" style="font-size:11.5px;letter-spacing:.06em;color:var(--lua);border:1px solid var(--lua);border-radius:999px;padding:1px 9px">LAYER 4</span>
+        <h3 style="font-size:17px">Lua 侧 · 引导脚本与内置库</h3>
+      </div>
+      <p class="ph-sub" style="color:var(--ink-3);font-size:13px;margin-bottom:12px">Lua 世界的入口与工具库。</p>
+      <div class="tblwrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th style="width:30%">节点</th><th style="width:52%">职责</th><th>位置</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">init_xlua（内嵌引导）</td><td>定义 CS 命名空间 metatable、typeof、cast、setfenv/getfenv 补丁、xlua.hotfix、base() 代理</td><td class="mono">LuaEnv.cs:463-595</td></tr>
+          <tr><td class="mono">xlua/util.lua</td><td>async_to_sync：把回调式 C# API 封装成可 yield 的同步式调用（协程友好）</td><td class="mono">Resources/xlua/util.lua.txt</td></tr>
+          <tr><td class="mono">perf/profiler.lua</td><td>函数调用耗时分析器（xlua.sethook 实现）</td><td class="mono">Resources/perf/profiler.lua.txt</td></tr>
+          <tr><td class="mono">tdr/tdr.lua</td><td>TDR 类型化二进制序列化的 Lua 绑定</td><td class="mono">Resources/tdr/tdr.lua.txt</td></tr>
+          <tr><td class="mono">package.searchers</td><td>自定义加载器链：LoadBuiltinLib / LoadFromResource / LoadFromStreamingAssetsPath / LoadFromCustomLoaders</td><td class="mono">StaticLuaCallbacks.cs</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- Layer 5 -->
+    <div class="panel" data-hue="lua" style="border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px;border-top:3px solid var(--lua)">
+      <div class="ph" style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+        <span class="tag mono" style="font-size:11.5px;letter-spacing:.06em;color:var(--lua);border:1px solid var(--lua);border-radius:999px;padding:1px 9px">LAYER 5</span>
+        <h3 style="font-size:17px">原生 C 层 · build/ 与 Assets/Plugins/</h3>
+      </div>
+      <p class="ph-sub" style="color:var(--ink-3);font-size:13px;margin-bottom:12px">xLua 只是 Lua/LuaJIT 之上的一层薄胶水；此处是真正跑 Lua 字节码的地方。</p>
+      <div class="tblwrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th style="width:28%">节点</th><th style="width:52%">职责</th><th>关键位置</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">xlua.c（核心胶水）</td><td>用户数据往返 xlua_pushcsobj / xlua_tocsobj_safe；对象/类 __index/__newindex；C# 委托包装 csharp_function_wrap 与 wrapper-id 快路径；struct 打包；hook 剖析器</td><td class="mono">build/xlua.c:358,46,391,736,831</td></tr>
+          <tr><td class="mono">i64lib.c</td><td>int64/uint64 支持（Lua≤5.2 无原生 64 位整数）</td><td class="mono">build/i64lib.c</td></tr>
+          <tr><td class="mono">memory_leak_checker.c</td><td>表大小/引用关系图报告（仅非 LuaJIT，因需访问 GC 内部结构）</td><td class="mono">build/memory_leak_checker.c</td></tr>
+          <tr><td class="mono">Lua / LuaJIT 源码</td><td>内置后端：lua-5.3.5（默认）、lua-5.4.1、luajit-2.1.0b3、lua-5.1.5（字节码兼容基）、luasocket</td><td class="mono">build/</td></tr>
+          <tr><td class="mono">构建脚本</td><td>CMakeLists.txt + cmake 工具链 + make_*.sh/bat 平台脚本（Android/iOS/macOS/Win/UWP/Switch/OHOS/Linux）</td><td class="mono">build/CMakeLists.txt</td></tr>
+          <tr><td class="mono">平台二进制</td><td>预编译/托管产物：Plugins/Android/libs/libxlua.so、Plugins/iOS/libxlua.a + HotfixFlags.cpp、x86/x86_64、arm64、WSA、xlua.bundle</td><td class="mono">Assets/Plugins/</td></tr>
+          <tr><td class="mono">WebGL 插件</td><td>WebGLPlugins/ 完整 Lua5.3 源码 + xlua.c + perflib.c；由 xlua_webgl.cpp 单 TU include 进 emscripten 构建</td><td class="mono">Assets/Plugins/WebGL/xlua_webgl.cpp</td></tr>
+          <tr><td class="mono">P/Invoke 映射</td><td>iOS/WebGL/Switch 用静态链接“__Internal”，其余动态加载“xlua”</td><td class="mono">LuaDLL.cs:33-37</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- Layer 6 -->
+    <div class="panel" data-hue="tool" style="border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px;border-top:3px solid var(--tool)">
+      <div class="ph" style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+        <span class="tag mono" style="font-size:11.5px;letter-spacing:.06em;color:var(--tool);border:1px solid var(--tool);border-radius:999px;padding:1px 9px">LAYER 6</span>
+        <h3 style="font-size:17px">独立 .NET 工具链 · General/ 与 Tools/</h3>
+      </div>
+      <p class="ph-sub" style="color:var(--ink-3);font-size:13px;margin-bottom:12px">脱离 Unity 编辑器跑通的同一套管线（XLUA_GENERAL），供 CI / 命令行 / 非 Unity .NET 宿主使用。</p>
+      <div class="tblwrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th style="width:30%">节点</th><th style="width:52%">职责</th><th>对应工具</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">XLua.Mini</td><td>反射式 C# 运行时（XLUA_GENERAL 编译产物）</td><td class="mono">Tools/XLua.Mini.dll</td></tr>
+          <tr><td class="mono">XLuaGenerate</td><td>命令行代码生成器（= Generator 的 CLI 版）</td><td class="mono">Tools/XLuaGenerate.exe</td></tr>
+          <tr><td class="mono">XLuaHotfixInject</td><td>命令行 IL 注入器（= Hotfix 的 CLI 版，Mono.Cecil）</td><td class="mono">Tools/XLuaHotfixInject.exe</td></tr>
+          <tr><td class="mono">KeyPairsGen / FilesSignature</td><td>RSA 密钥对生成 / .lua 源文件签名（防篡改）</td><td class="mono">Tools/KeyPairsGen.exe / FilesSignature.exe</td></tr>
+          <tr><td class="mono">premake5.lua</td><td>生成上述 C# 工程的 Premake5 脚本</td><td class="mono">General/premake5.lua</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <!-- Layer 7 -->
+    <div class="panel" data-hue="cs" style="border:1px solid var(--line);border-radius:12px;padding:20px 22px;border-top:3px solid var(--cs)">
+      <div class="ph" style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+        <span class="tag mono" style="font-size:11.5px;letter-spacing:.06em;color:var(--cs);border:1px solid var(--cs);border-radius:999px;padding:1px 9px">LAYER 7</span>
+        <h3 style="font-size:17px">文档 · 示例 · 测试</h3>
+      </div>
+      <p class="ph-sub" style="color:var(--ink-3);font-size:13px;margin-bottom:12px">能力面的实证层，也是学习路径。</p>
+      <div class="tblwrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th style="width:16%">类别</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">Doc/</td><td>features（能力矩阵）· configure（配置）· hotfix（热补丁）· custom_generate（生成引擎二次开发）· signature（签名）· GC 优化指南 · 性能分析工具 · faq · XLua_API</td></tr>
+          <tr><td class="mono">Examples/01-14</td><td>HelloWorld → U3DScripting → UIEvent → 面向对象 → NoGc → 协程 → 异步 → Hotfix → 泛型 → SignatureLoader → RawObject → 复实现于 Lua → CLI 构建 → HotfixAsyncAwait</td></tr>
+          <tr><td class="mono">Tutorial/</td><td>加载脚本三方式（字符串/文件/自定义 Loader）· Lua 调 C# · C# 调 Lua 三个场景</td></tr>
+          <tr><td class="mono">Test/UnitTest</td><td>自定义 Lua 测试框架；codegen 与纯反射双模式同跑对比</td></tr>
+          <tr><td class="mono">Test/PrefTest</td><td>Lua↔C# 调用开销基准（含方法学避坑说明）</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3 : DATA FLOW ============ -->
+  <section id="flow" style="margin-top:52px">
+    <h2 class="sec-h" style="display:flex;align-items:baseline;gap:10px;font-size:22px"><span class="dot" style="width:12px;height:12px;border-radius:4px;background:var(--lua);display:inline-block"></span>三、数据流与互操作机制</h2>
+    <p class="sub" style="color:var(--ink-2);margin:6px 0 18px;max-width:75ch">四条贯穿边界的通路：对象进出、委托桥、热补丁、代码生成。</p>
+
+    <h3 style="font-size:16px;margin:26px 0 10px">3.1 对象穿越边界 —— Push / Get</h3>
+    <div class="fig" style="border:1px solid var(--line);border-radius:12px;padding:16px 10px;background:var(--panel);overflow-x:auto">
+<svg viewBox="0 0 960 190" role="img" aria-label="C# 对象推入 Lua：PushByType/PushAny，缓存复用或建元表后 xlua_pushcsobj">
+  <defs>
+    <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-3)"/></marker>
+  </defs>
+  <g class="b-native"><rect x="10" y="60" width="130" height="50" rx="9"/><text x="75" y="85" class="node">C# 对象</text></g>
+  <g class="b-native"><rect x="160" y="60" width="180" height="50" rx="9"/><text x="250" y="78" class="node">PushByType</text><text x="250" y="94" class="node-sub">PushAny（装箱）</text></g>
+  <g class="b-cs"><rect x="360" y="60" width="130" height="50" rx="9"/><text x="425" y="85" class="node">已缓存?</text></g>
+  <g class="b-cs"><rect x="520" y="20" width="180" height="50" rx="9"/><text x="610" y="45" class="node">复用已缓存 userdata</text></g>
+  <g class="b-cs"><rect x="520" y="110" width="180" height="50" rx="9"/><text x="610" y="128" class="node">getTypeId 建元表</text><text x="610" y="144" class="node-sub">→ xlua_pushcsobj</text></g>
+  <g class="b-lua"><rect x="730" y="60" width="210" height="50" rx="9"/><text x="835" y="78" class="node">Lua userdata</text><text x="835" y="94" class="node-sub">cs obj（index + type_id）</text></g>
+  <line class="arrow" x1="140" y1="85" x2="160" y2="85" marker-end="url(#arr2)"/>
+  <line class="arrow" x1="340" y1="85" x2="360" y2="85" marker-end="url(#arr2)"/>
+  <line class="arrow" x1="445" y1="62" x2="545" y2="22" marker-end="url(#arr2)"/><text x="495" y="32" class="edge-label">是</text>
+  <line class="arrow" x1="445" y1="108" x2="545" y2="128" marker-end="url(#arr2)"/><text x="492" y="132" class="edge-label">否</text>
+  <line class="arrow" x1="700" y1="45" x2="730" y2="62" marker-end="url(#arr2)"/>
+  <line class="arrow" x1="700" y1="135" x2="740" y2="110" marker-end="url(#arr2)"/>
+</svg>
+    </div>
+    <div class="fig" style="border:1px solid var(--line);border-radius:12px;padding:16px 10px;background:var(--panel);overflow-x:auto;margin-top:12px">
+<svg viewBox="0 0 960 210" role="img" aria-label="Lua userdata 拉出为 C# 对象：xlua_tocsobj_safe 经 ObjectPool 解出，非 cs obj 走 ObjectCasters">
+  <defs>
+    <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-3)"/></marker>
+  </defs>
+  <g class="b-lua"><rect x="10" y="40" width="170" height="50" rx="9"/><text x="95" y="65" class="node">Lua userdata · cs obj</text></g>
+  <g class="b-lua"><rect x="200" y="40" width="180" height="50" rx="9"/><text x="290" y="65" class="node">xlua_tocsobj_safe</text></g>
+  <g class="b-native"><rect x="400" y="40" width="180" height="50" rx="9"/><text x="490" y="65" class="node">ObjectPool.objects.Get(idx)</text></g>
+  <g class="b-native"><rect x="600" y="40" width="160" height="50" rx="9"/><text x="680" y="65" class="node">解包 RawObject</text></g>
+  <g class="b-native"><rect x="780" y="40" width="160" height="50" rx="9"/><text x="860" y="65" class="node">C# 对象</text></g>
+  <g class="b-cs"><rect x="400" y="130" width="300" height="44" rx="9"/><text x="550" y="152" class="node">非 cs obj：ObjectCasters.GetCaster(type)</text></g>
+  <line class="arrow" x1="180" y1="65" x2="200" y2="65" marker-end="url(#arr3)"/>
+  <line class="arrow" x1="380" y1="65" x2="400" y2="65" marker-end="url(#arr3)"/>
+  <line class="arrow" x1="580" y1="65" x2="600" y2="65" marker-end="url(#arr3)"/>
+  <line class="arrow" x1="760" y1="65" x2="780" y2="65" marker-end="url(#arr3)"/>
+  <line class="arrow" x1="290" y1="90" x2="430" y2="130" marker-end="url(#arr3)"/><text x="296" y="112" class="edge-label" text-anchor="start">结构体 / 值</text>
+</svg>
+    </div>
+    <figcaption style="color:var(--ink-3);font-size:12.5px;margin:8px 2px 0">图 2 · 上：C#→Lua 推入（对象缓存使同一 C# 引用恒定映射到同一 userdata）。下：Lua→C# 拉出。</figcaption>
+
+    <h3 style="font-size:16px;margin:30px 0 10px">3.2 Lua 函数 → C# 委托 —— 回调通路</h3>
+    <div class="fig" style="border:1px solid var(--line);border-radius:12px;padding:16px 10px;background:var(--panel);overflow-x:auto">
+<svg viewBox="0 0 980 360" role="img" aria-label="Lua 函数转 C# 委托：CreateDelegateBridge 建 DelegateBridge，有生成桥用 __Gen_Delegate_ImpN，否则泛型兜底">
+  <defs>
+    <marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-3)"/></marker>
+  </defs>
+  <g class="b-lua"><rect x="10" y="20" width="140" height="48" rx="9"/><text x="80" y="44" class="node">Lua 函数</text></g>
+  <g class="b-native"><rect x="170" y="20" width="170" height="48" rx="9"/><text x="255" y="44" class="node">CreateDelegateBridge</text></g>
+  <g class="b-native"><rect x="360" y="20" width="180" height="48" rx="9"/><text x="450" y="44" class="node">DelegateBridge(LuaBase)</text></g>
+  <g class="b-cs"><rect x="560" y="20" width="150" height="48" rx="9"/><text x="635" y="44" class="node">有生成桥?</text></g>
+  <g class="b-cs"><rect x="730" y="4" width="230" height="44" rx="9"/><text x="845" y="19" class="node">__Gen_Delegate_ImpN</text><text x="845" y="35" class="node-sub">codegen 桥</text></g>
+  <g class="b-native"><rect x="730" y="62" width="230" height="44" rx="9"/><text x="845" y="77" class="node">GenericDelegateBridge</text><text x="845" y="93" class="node-sub">泛型兜底 MakeGenericMethod</text></g>
+  <g class="b-cs"><rect x="730" y="120" width="230" height="44" rx="9"/><text x="845" y="142" class="node">C# 侧调用 delegate</text></g>
+  <g class="b-native"><rect x="730" y="210" width="230" height="48" rx="9"/><text x="845" y="227" class="node">lua_getref + PushByType 压参</text><text x="845" y="243" class="node-sub">lua_pcall + errorFunc</text></g>
+  <g class="b-lua"><rect x="730" y="282" width="230" height="44" rx="9"/><text x="845" y="304" class="node">结果经 Get 返回 C#</text></g>
+  <line class="arrow" x1="150" y1="44" x2="170" y2="44" marker-end="url(#arr4)"/>
+  <line class="arrow" x1="340" y1="44" x2="360" y2="44" marker-end="url(#arr4)"/>
+  <line class="arrow" x1="540" y1="44" x2="560" y2="44" marker-end="url(#arr4)"/>
+  <line class="arrow" x1="710" y1="32" x2="730" y2="26" marker-end="url(#arr4)"/><text x="714" y="16" class="edge-label">是</text>
+  <line class="arrow" x1="710" y1="56" x2="730" y2="66" marker-end="url(#arr4)"/><text x="714" y="72" class="edge-label">否</text>
+  <line class="arrow" x1="845" y1="48" x2="845" y2="120" marker-end="url(#arr4)"/>
+  <line class="arrow" x1="845" y1="106" x2="845" y2="120" marker-end="url(#arr4)"/>
+  <line class="arrow" x1="845" y1="164" x2="845" y2="210" marker-end="url(#arr4)"/><text x="858" y="190" class="edge-label" text-anchor="start">回调进 Lua</text>
+  <line class="arrow" x1="845" y1="258" x2="845" y2="282" marker-end="url(#arr4)"/>
+</svg>
+    </div>
+    <figcaption style="color:var(--ink-3);font-size:12.5px;margin:8px 2px 0">图 3 · 一个 Lua 函数可被适配为多个 C# 委托类型而不重复包装；错误统一走 ThrowExceptionFromError → LuaException。</figcaption>
+
+    <h3 style="font-size:16px;margin:30px 0 10px">3.3 热补丁 —— IL 注入与运行时分派</h3>
+    <div class="fig" style="border:1px solid var(--line);border-radius:12px;padding:16px 10px;background:var(--panel);overflow-x:auto">
+<svg viewBox="0 0 980 300" role="img" aria-label="热补丁：Cecil 注入前置 IL，Lua 指派 hook 后转调 Lua 桥，否则零开销走原方法体">
+  <defs>
+    <marker id="arr5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-3)"/></marker>
+  </defs>
+  <g class="b-cs"><rect x="10" y="24" width="190" height="48" rx="9"/><text x="105" y="41" class="node">[Hotfix] 类型</text><text x="105" y="57" class="node-sub">HotfixCfg</text></g>
+  <g class="b-cs"><rect x="220" y="24" width="200" height="48" rx="9"/><text x="320" y="41" class="node">GenDelegateBridge</text><text x="320" y="57" class="node-sub">生成 ImpN 桥形状</text></g>
+  <g class="b-tool"><rect x="440" y="24" width="200" height="48" rx="9"/><text x="540" y="41" class="node">Hotfix.InjectType</text><text x="540" y="57" class="node-sub">Cecil IL 注入</text></g>
+  <g class="b-native"><rect x="660" y="24" width="200" height="48" rx="9"/><text x="760" y="41" class="node">方法体前置 IL</text><text x="760" y="57" class="node-sub">静态字段 __HotfixN</text></g>
+  <g class="b-lua"><rect x="10" y="150" width="180" height="48" rx="9"/><text x="100" y="174" class="node">Lua: xlua.hotfix(fn)</text></g>
+  <g class="b-native"><rect x="210" y="150" width="190" height="48" rx="9"/><text x="305" y="167" class="node">HotfixDelegateBridge</text><text x="305" y="183" class="node-sub">索引表</text></g>
+  <g class="b-native"><rect x="420" y="150" width="180" height="48" rx="9"/><text x="510" y="174" class="node">已指派 hook?</text></g>
+  <g class="b-lua"><rect x="620" y="150" width="150" height="48" rx="9"/><text x="695" y="167" class="node">调 Lua 桥</text><text x="695" y="183" class="node-sub">InvokeSession</text></g>
+  <g class="b-native"><rect x="790" y="150" width="170" height="48" rx="9"/><text x="875" y="167" class="node">原方法体</text><text x="875" y="183" class="node-sub">零开销</text></g>
+  <g class="b-lua"><rect x="620" y="232" width="150" height="44" rx="9"/><text x="695" y="254" class="node">返回 Lua 结果</text></g>
+  <line class="arrow" x1="200" y1="48" x2="220" y2="48" marker-end="url(#arr5)"/><text x="204" y="40" class="edge-label" text-anchor="start">桥形状</text>
+  <line class="arrow" x1="420" y1="48" x2="440" y2="48" marker-end="url(#arr5)"/><text x="424" y="40" class="edge-label" text-anchor="start">生成先于注入</text>
+  <line class="arrow" x1="640" y1="48" x2="660" y2="48" marker-end="url(#arr5)"/>
+  <polyline class="arrow" points="760,72 760,100 510,100 510,150" marker-end="url(#arr5)"/><text x="512" y="92" class="edge-label" text-anchor="start">判空</text>
+  <line class="arrow" x1="190" y1="174" x2="210" y2="174" marker-end="url(#arr5)"/>
+  <line class="arrow" x1="400" y1="174" x2="420" y2="174" marker-end="url(#arr5)"/>
+  <line class="arrow" x1="600" y1="174" x2="620" y2="174" marker-end="url(#arr5)"/><text x="606" y="166" class="edge-label">是</text>
+  <line class="arrow" x1="600" y1="174" x2="790" y2="174" marker-end="url(#arr5)"/><text x="695" y="166" class="edge-label">否</text>
+  <line class="arrow" x1="695" y1="198" x2="695" y2="232" marker-end="url(#arr5)"/>
+</svg>
+    </div>
+    <figcaption style="color:var(--ink-3);font-size:12.5px;margin:8px 2px 0">图 4 · 不打补丁时前置 IL 只是判空后直落原方法；Lua 侧 xlua.hotfix 指派后才真正转调。基类虚方法经 &lt;&gt;xLuaBaseProxy_ 代理保持 base() 调用。</figcaption>
+
+    <h3 style="font-size:16px;margin:30px 0 10px">3.4 代码生成管线</h3>
+    <div class="fig" style="border:1px solid var(--line);border-radius:12px;padding:16px 10px;background:var(--panel);overflow-x:auto">
+<svg viewBox="0 0 980 260" role="img" aria-label="代码生成管线：配置经 GetGenConfig 收集，一路渲染产出 Wrap 代码，一路 HotfixConfig 走 IL 注入">
+  <defs>
+    <marker id="arr6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-3)"/></marker>
+  </defs>
+  <g class="b-cs"><rect x="10" y="24" width="220" height="48" rx="9"/><text x="120" y="41" class="node">用户配置类</text><text x="120" y="57" class="node-sub">[LuaCallCSharp] …</text></g>
+  <g class="b-native"><rect x="250" y="24" width="220" height="48" rx="9"/><text x="360" y="41" class="node">GetGenConfig</text><text x="360" y="57" class="node-sub">反射收集 · MergeCfg</text></g>
+  <g class="b-native"><rect x="490" y="24" width="200" height="48" rx="9"/><text x="590" y="41" class="node">getClassInfo</text><text x="590" y="57" class="node-sub">解析成员 · 扩展方法</text></g>
+  <g class="b-tool"><rect x="710" y="24" width="240" height="48" rx="9"/><text x="830" y="41" class="node">LuaTemplate 渲染</text><text x="830" y="57" class="node-sub">逐类型 · 逐模板</text></g>
+  <g class="b-cs"><rect x="710" y="104" width="240" height="48" rx="9"/><text x="830" y="128" class="node">写出 Gen/*.cs</text></g>
+  <g class="b-cs"><rect x="490" y="196" width="220" height="48" rx="9"/><text x="600" y="213" class="node">XLuaGenAutoRegister</text><text x="600" y="229" class="node-sub">运行期挂载</text></g>
+  <g class="b-tool"><rect x="250" y="104" width="220" height="48" rx="9"/><text x="360" y="121" class="node">HotfixConfig</text><text x="360" y="137" class="node-sub">Hotfix 子集</text></g>
+  <g class="b-tool"><rect x="490" y="104" width="200" height="48" rx="9"/><text x="590" y="128" class="node">Hotfix.InjectType</text></g>
+  <line class="arrow" x1="230" y1="48" x2="250" y2="48" marker-end="url(#arr6)"/>
+  <line class="arrow" x1="470" y1="48" x2="490" y2="48" marker-end="url(#arr6)"/>
+  <line class="arrow" x1="690" y1="48" x2="710" y2="48" marker-end="url(#arr6)"/>
+  <line class="arrow" x1="830" y1="72" x2="830" y2="104" marker-end="url(#arr6)"/>
+  <polyline class="arrow" points="830,152 830,178 700,178 700,196" marker-end="url(#arr6)"/><text x="712" y="170" class="edge-label" text-anchor="start">注册进</text>
+  <line class="arrow" x1="360" y1="72" x2="360" y2="104" marker-end="url(#arr6)"/><text x="374" y="90" class="edge-label" text-anchor="start">子集</text>
+  <line class="arrow" x1="470" y1="128" x2="490" y2="128" marker-end="url(#arr6)"/>
+</svg>
+    </div>
+    <figcaption style="color:var(--ink-3);font-size:12.5px;margin:8px 2px 0">图 5 · 一份配置同时驱动两条下游：生成 Wrap 代码（Lua 调 C#）与生成热补丁桥。</figcaption>
+  </section>
+
+  <!-- ============ SECTION 4 : EDGES ============ -->
+  <section id="edges" style="margin-top:52px">
+    <h2 class="sec-h" style="display:flex;align-items:baseline;gap:10px;font-size:22px"><span class="dot" style="width:12px;height:12px;border-radius:4px;background:var(--tool);display:inline-block"></span>四、关键依赖清单</h2>
+    <p class="sub" style="color:var(--ink-2);margin:6px 0 18px;max-width:75ch">图谱中最值得记住的边：谁依赖谁、靠什么机制、落在哪个文件。</p>
+    <div class="tblwrap" style="overflow-x:auto;border:1px solid var(--line);border-radius:12px">
+    <table style="margin:0">
+      <thead><tr><th style="width:34%">边（依赖 / 关系）</th><th style="width:40%">机制</th><th>位置</th></tr></thead>
+      <tbody>
+        <tr><td>配置属性 → Generator</td><td>反射收集带标记的静态字段</td><td class="mono">Generator.cs GetGenConfig:1459</td></tr>
+        <tr><td>Generator → TemplateEngine</td><td>LuaTemplate 编译执行 .tpl.txt</td><td class="mono">Generator.cs:591 · TemplateEngine.cs:178</td></tr>
+        <tr><td>生成产物 → Utils</td><td>Begin/EndObjectRegister 构建元表</td><td class="mono">Gen/*Wrap.cs · Utils.cs:975</td></tr>
+        <tr><td>生成产物 → ObjectTranslator</td><td>XLuaGenAutoRegister 挂载注册</td><td class="mono">Gen/XLuaGenAutoRegister.cs</td></tr>
+        <tr><td>LuaEnv → ObjectTranslator</td><td>构造 + 注册 per-VM 状态</td><td class="mono">LuaEnv.cs:64</td></tr>
+        <tr><td>原生回调 → ObjectTranslatorPool</td><td>[MonoPInvokeCallback] 内 Find(L) 恢复上下文</td><td class="mono">StaticLuaCallbacks.cs</td></tr>
+        <tr><td>ObjectTranslator → LuaDLL</td><td>P/Invoke 全部 xlua_* 原生函数</td><td class="mono">LuaDLL.cs</td></tr>
+        <tr><td>LuaDLL → 原生 xlua</td><td>动态库“xlua” / 静态“__Internal”（iOS/WebGL/Switch）</td><td class="mono">LuaDLL.cs:33-37</td></tr>
+        <tr><td>ObjectTranslator → MethodWarpsCache</td><td>反射方法包装（无生成代码时兜底）</td><td class="mono">ObjectTranslator.cs:248</td></tr>
+        <tr><td>ObjectTranslator → ObjectPool</td><td>cs obj 缓存 index↔object</td><td class="mono">ObjectTranslator.cs:1247</td></tr>
+        <tr><td>ObjectTranslator → ObjectCasters/Checkers</td><td>值转换 + 重载消歧校验</td><td class="mono">ObjectCasters.cs:725</td></tr>
+        <tr><td>Lua 函数 → C# 委托</td><td>CreateDelegateBridge → DelegateBridge → 泛型兜底</td><td class="mono">ObjectTranslator.cs:472</td></tr>
+        <tr><td>Generator.GenDelegateBridge → Hotfix.InjectType</td><td>桥方法形状匹配，生成必须先于注入</td><td class="mono">Generator.cs:903 · Hotfix.cs:688</td></tr>
+        <tr><td>Hotfix 注入 → HotfixDelegateBridge / 原生 flag</td><td>IntKey 快路径 xlua_get_hotfix_flag</td><td class="mono">DelegateBridge.cs · HotfixFlags.cpp</td></tr>
+        <tr><td>签名工具链 → SignatureLoader</td><td>RSA/SHA1 load_and_verify</td><td class="mono">Tools/*.exe · SignatureLoader.cs</td></tr>
+        <tr><td>init_xlua → StaticLuaCallbacks</td><td>CS 命名空间元表 → ImportType / MetaFuncIndex 惰性加载类型</td><td class="mono">LuaEnv.cs:463 · StaticLuaCallbacks.cs:570</td></tr>
+        <tr><td>AddLoader/AddSearcher → LoadFrom*</td><td>package.searchers 自定义加载链</td><td class="mono">StaticLuaCallbacks.cs</td></tr>
+        <tr><td>TryDelayWrapLoader → CodeEmit / Utils.ReflectionWrap</td><td>无生成代码时的延迟建表</td><td class="mono">ObjectTranslator.cs:136</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer style="margin-top:64px;padding-top:20px;border-top:1px solid var(--line);color:var(--ink-3);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+    <span>xLua v2.1.15 · 腾讯开源 · MIT</span>
+    <span>基于仓库源码静态分析生成 · 范围不含 afeng-learn/ 与 afeng-learn1/</span>
+  </footer>
+</main>
